@@ -1,9 +1,22 @@
 # k-crypto-ecdsa
 
-**规划中 · Planned** · K0332 · P2 · [MIT](LICENSE)
+K0332 · 椭圆曲线签名 · **实验性实现** · [MIT](LICENSE) · [生态目录](https://github.com/kense-labs/kense/tree/main/ecosystem)
 
-K 语言的椭圆曲线签名库，属于「数据格式与安全 / 密码服务」。当前提供设计和验收计划，尚无可导入实现或已通过的测试。
+验证 P-256 与 SHA-256 签名。接受 SEC1 未压缩公钥、ES256 定长签名或严格 DER 整数对。检查曲线方程、标量范围和无穷远点。不强制低 S，不处理证书或其他曲线。纯 K 实验后端仅用于验签，未经独立密码审计。
 
-[独立设计](DESIGN.md) · [接口规划](API.md) · [验收用例](ACCEPTANCE.md) · [同领域清单](https://github.com/kense-labs/kense/tree/main/ecosystem/tracks/crypto.md) · [生态主仓库](https://github.com/kense-labs/kense/tree/main/ecosystem)
+## 使用与验证
 
-This is a proposed K library. No runtime or release is available yet.
+在消费项目运行 `k add kense-labs/k-crypto-ecdsa` 和 `k lock`，然后在源码中使用 `import crypto_ecdsa;`。
+
+[实现](crypto_ecdsa.k) · [端到端示例](tests/e2e.k) · [验证记录与反例](verification/README.md)
+
+~~~sh
+k install --locked --offline
+k test --locked --offline
+k verify
+k build --locked --offline
+~~~
+
+cryptography 51.0.1 生成并验证 32 对独立公钥和签名，消息长度 0–124，分别检查有效签名、r 或 s 字节翻转、零分量、截断和不同消息。另测 https://www.rfc-editor.org/rfc/rfc6979 附录 A.2.5、DER 各前缀、无效点与释放后重放。
+
+[设计](DESIGN.md)、[接口草案](API.md)和[验收规划](ACCEPTANCE.md)保留立项时的约定。已验证边界以当前证据为准。
