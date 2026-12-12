@@ -1,19 +1,19 @@
 # 有限域契约验证
 
-- 实现提交 `a115f29fb96771d67ce816bac56a9ce8509b547b`，工具 `k v0.4.1-65-gaa152f5 (runtime ad0b647c1a57)`
-- [端到端程序](../tests/e2e.k) 通过。验证范围为验证 P-256 与 SHA-256 签名。接受 SEC1 未压缩公钥、ES256 定长签名或严格 DER 整数对。检查曲线方程、标量范围和无穷远点。不强制低 S，不处理证书或其他曲线。纯 K 实验后端仅用于验签，未经独立密码审计。
-- [独立判据及枚举](model.k) 生成 192 个观察值，期望为真的有 32 个，为假的有 160 个。
-- 输入边界为cryptography 51.0.1 生成并验证 32 对独立公钥和签名，消息长度 0–124，分别检查有效签名、r 或 s 字节翻转、零分量、截断和不同消息。另测 https://www.rfc-editor.org/rfc/rfc6979 附录 A.2.5、DER 各前缀、无效点与释放后重放。
-- 契约文件 SHA-256 为 `086f1f70ba39c2be0e013558810b5dcf32d20f7c6260579c86ba762179ad3494`。
+- 实现提交 `6d14710ee03bcc4415af80c6d5f60fa854791854`，工具 `k v0.4.1-65-gaa152f5 (runtime ad0b647c1a57)`
+- [端到端程序](../tests/e2e.k) 通过。验证范围为验证 P-256 与 SHA-256 签名。接受 SEC1 未压缩公钥、ES256 定长签名或严格 DER 整数对。检查曲线方程、标量范围和无穷远点。不强制低 S，不处理证书或其他曲线。新增 RFC 6979 HMAC-SHA256 确定性签名，签名前核对公私钥，结果自验后追加 DER。未证明常数时间、内存擦除或任意输入的正确性。仅限隔离实验，未经独立密码审计。
+- [独立判据及枚举](model.k) 生成 224 个观察值，期望为真的有 36 个，为假的有 188 个。
+- 输入边界为cryptography 51.0.1 生成并验证 32 对独立公钥和签名，消息长度 0–124，分别检查有效签名、r 或 s 字节翻转、零分量、截断和不同消息。另测 https://www.rfc-editor.org/rfc/rfc6979 附录 A.2.5、DER 各前缀、无效点与释放后重放。 保留原 192 项，新增两条 RFC 6979 消息、8 种密钥组合和两种输出初始状态，共 224 项。检查 DER 精确字节及失败保留已有输出。
+- 契约文件 SHA-256 为 `c6697c2f17ede016201be374a94020abc14cb7cdf3eaf0018ff2fab0aa5bd632`。
 
 ## 结果
 
 ```text
-states: 383 generated, 192 distinct, 0 left on queue, depth 2
-actions (times enabled): Done=191 Evaluate=191
+states: 447 generated, 224 distinct, 0 left on queue, depth 2
+actions (times enabled): Done=223 Evaluate=223
 VERDICT: PASS
-states: 385 generated, 193 distinct, 0 left on queue, depth 2
-actions (times enabled): Done=192 Evaluate=192
+states: 449 generated, 225 distinct, 0 left on queue, depth 2
+actions (times enabled): Done=224 Evaluate=224
 VERDICT: PASS
 ```
 
@@ -21,7 +21,7 @@ TLC 穷举前 N−1 和全部 N 个观察值。每个编号由 K 测试程序的
 
 ## 反例
 
-在临时副本把 `modular::cmp(x, r, 8) == 0` 改为 `modular::cmp(x, r, 8) != 0` 后，第 0 号观察值出现反例。预期 1，实际 0，后置条件 0。模型中反转 Observed 判断也触发 ContractHolds 违规。原始源码未被更改。
+在临时副本把 `    let padded = bytes[first] >= 128;` 改为 `    let padded = bytes[first] < 128;` 后，第 192 号观察值出现反例。预期 1，实际 0，后置条件 0。模型中反转 Observed 判断也触发 ContractHolds 违规。原始源码未被更改。
 
 ## 复核
 
