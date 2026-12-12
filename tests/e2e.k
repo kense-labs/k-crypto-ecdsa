@@ -9,5 +9,13 @@ fn main() {
     assert(crypto_ecdsa::ecdsa_diagnostic(crypto_ecdsa::verify_ecdsa(key, "ES256", "Sample", raw)) == "signature mismatch");
     for i in der.len { assert(crypto_ecdsa::verify_ecdsa(key, "ECDSA-P256-SHA256-DER", "sample", der[0..i]) == 3); }
     assert(crypto_ecdsa::verify_ecdsa(key, "ES256", "sample", raw) == 0);
-    crypto_ecdsa::release(key); assert(crypto_ecdsa::verify_ecdsa(key, "ES256", "sample", raw) == 1); print("E2E OK");
+    crypto_ecdsa::release(key); assert(crypto_ecdsa::verify_ecdsa(key, "ES256", "sample", raw) == 1); // Public RFC 6979 Appendix A.2.5 test key.
+    let scalar = "\xc9\xaf\xa9\xd8\x45\xba\x75\x16\x6b\x5c\x21\x57\x67\xb1\xd6\x93\x4e\x50\xc3\xdb\x36\xe8\x9b\x12\x7b\x8a\x62\x2b\x12\x0f\x67\x21";
+    let other = "\x30\x45\x02\x21\x00\xf1\xab\xb0\x23\x51\x83\x51\xcd\x71\xd8\x81\x56\x7b\x1e\xa6\x63\xed\x3e\xfc\xf6\xc5\x13\x2b\x35\x4f\x28\xd3\xb0\xb7\xd3\x83\x67\x02\x20\x01\x9f\x41\x13\x74\x2a\x2b\x14\xbd\x25\x92\x6b\x49\xc6\x49\x15\x5f\x26\x7e\x60\xd3\x81\x4b\x4c\x0c\xc8\x42\x50\xe4\x6f\x00\x83";
+    var signed = str("");
+    assert(crypto_ecdsa::sign_p256(scalar, pub, "sample", signed) && signed[..] == der);
+    signed.clear();
+    assert(crypto_ecdsa::sign_p256(scalar, pub, "test", signed) && signed[..] == other);
+    assert(!crypto_ecdsa::sign_p256(scalar, bad, "test", signed) && signed[..] == other);
+    print("E2E OK");
 }
