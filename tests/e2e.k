@@ -17,5 +17,12 @@ fn main() {
     signed.clear();
     assert(crypto_ecdsa::sign_p256(scalar, pub, "test", signed) && signed[..] == other);
     assert(!crypto_ecdsa::sign_p256(scalar, bad, "test", signed) && signed[..] == other);
+    var sec: u8[121] = [0; 121];
+    assert(crypto_ecdsa::encode_sec1(scalar, sec) && sec[56..] == pub);
+    assert(crypto_ecdsa::generate_sec1(sec));
+    signed.clear();
+    assert(crypto_ecdsa::sign_p256(sec[7..39], sec[56..], "key proof", signed));
+    assert(crypto_ecdsa::init(key, sec[56..]) == 0);
+    assert(crypto_ecdsa::verify_ecdsa(key, "ECDSA-P256-SHA256-DER", "key proof", signed) == 0);
     print("E2E OK");
 }

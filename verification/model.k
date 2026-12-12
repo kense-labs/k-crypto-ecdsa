@@ -35,4 +35,24 @@ fn main() {
         let expected_bytes = str(prefix, if i % 16 < 8 { der } else { other });
         law(192 + i, kind == 0, ok, if kind == 0 { dest[..] == expected_bytes[..] } else { dest[..] == prefix });
     }
+    let marker: u8[122] = [42; 122];
+    for i in 24 {
+        var input: u8[33] = [0; 33];
+        let mode = i % 8;
+        for j in 32 { input[j] = scalar[j]; }
+        if mode == 1 { for j in 32 { input[j] = 0; } }
+        if mode == 2 || mode == 3 { for j in 32 { input[j] = boundary[j]; } }
+        if mode == 3 { input[31] += 1; }
+        if mode == 4 { for j in 32 { input[j] = 255; } }
+        if mode == 5 { for j in 32 { input[j] = 0; } input[31] = 1; }
+        let size = if mode == 6 { 31 } else if mode == 7 { 33 } else { 32 };
+        var encoded = marker;
+        let len = 120 + i / 8;
+        let ok = crypto_ecdsa::encode_sec1(input[..size], encoded[..len]);
+        let valid = len == 121 && (mode == 0 || mode == 5);
+        let generator = "\x04\x6b\x17\xd1\xf2\xe1\x2c\x42\x47\xf8\xbc\xe6\xe5\x63\xa4\x40\xf2\x77\x03\x7d\x81\x2d\xeb\x33\xa0\xf4\xa1\x39\x45\xd8\x98\xc2\x96\x4f\xe3\x42\xe2\xfe\x1a\x7f\x9b\x8e\xe7\xeb\x4a\x7c\x0f\x9e\x16\x2b\xce\x33\x57\x6b\x31\x5e\xce\xcb\xb6\x40\x68\x37\xbf\x51\xf5";
+        let point = if mode == 0 { pub } else { generator };
+        let post = if valid { encoded[7..39] == input[..32] && encoded[56..121] == point && encoded[121] == 42 } else { encoded[..] == marker[..] };
+        law(224 + i, valid, ok, post);
+    }
 }
