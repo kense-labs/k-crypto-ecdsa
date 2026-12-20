@@ -24,5 +24,16 @@ fn main() {
     assert(crypto_ecdsa::sign_p256(sec[7..39], sec[56..], "key proof", signed));
     assert(crypto_ecdsa::init(key, sec[56..]) == 0);
     assert(crypto_ecdsa::verify_ecdsa(key, "ECDSA-P256-SHA256-DER", "key proof", signed) == 0);
+    assert(crypto_ecdsa::verify_ecdsa(key, "RS256", "key proof", signed) == 2);
+    var long_msg = str(""); for i in 120 { long_msg.push((65 + i % 26) as u8); }
+    signed.clear();
+    assert(crypto_ecdsa::sign_p256(scalar, pub, long_msg, signed));
+    assert(crypto_ecdsa::init(key, pub) == 0 && crypto_ecdsa::verify_ecdsa(key, "ECDSA-P256-SHA256-DER", long_msg, signed) == 0);
+    signed.clear();
+    assert(crypto_ecdsa::sign_p256_drbg(scalar, pub, "sample", 1, signed));
+    assert(crypto_ecdsa::verify_ecdsa(key, "ECDSA-P256-SHA256-DER", "sample", signed) == 0);
+    assert(!crypto_ecdsa::sign_p256_drbg(scalar, pub, "sample", 16, signed));
+    assert(!crypto_ecdsa::generate_sec1_tries(sec, 0));
+    assert(crypto_ecdsa::ecdsa_diagnostic(0) == "ok" && crypto_ecdsa::ecdsa_diagnostic(2) == "unsupported algorithm");
     print("E2E OK");
 }
